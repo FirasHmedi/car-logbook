@@ -1,8 +1,7 @@
 import * as SQLite from 'expo-sqlite';
 
-import { isServiceType, type FuelEntry, type ServiceEntry, type Vehicle } from '@/lib/logbook';
+import { isServiceType, type ServiceEntry, type Vehicle } from '@/lib/logbook';
 import type { Reminder } from '@/lib/reminders';
-import { isUnitSystem } from '@/lib/units';
 
 import type { Repo } from './types';
 
@@ -19,8 +18,6 @@ async function migrate(db: SQLite.SQLiteDatabase): Promise<void> {
       CREATE TABLE IF NOT EXISTS vehicles (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         name TEXT NOT NULL,
-        plate TEXT,
-        units TEXT NOT NULL,
         mileage REAL NOT NULL,
         mileage_date TEXT NOT NULL
       );
@@ -32,20 +29,9 @@ async function migrate(db: SQLite.SQLiteDatabase): Promise<void> {
         date TEXT NOT NULL,
         mileage REAL,
         cost REAL,
-        garage TEXT NOT NULL DEFAULT '',
         notes TEXT NOT NULL DEFAULT ''
       );
       CREATE INDEX IF NOT EXISTS services_vehicle_date ON services(vehicle_id, date);
-      CREATE TABLE IF NOT EXISTS fuel (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        vehicle_id INTEGER NOT NULL REFERENCES vehicles(id) ON DELETE CASCADE,
-        date TEXT NOT NULL,
-        mileage REAL NOT NULL,
-        litres REAL NOT NULL,
-        cost REAL,
-        full INTEGER NOT NULL DEFAULT 1
-      );
-      CREATE INDEX IF NOT EXISTS fuel_vehicle_mileage ON fuel(vehicle_id, mileage);
       CREATE TABLE IF NOT EXISTS reminders (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         vehicle_id INTEGER NOT NULL REFERENCES vehicles(id) ON DELETE CASCADE,
@@ -77,8 +63,6 @@ function getDb(): Promise<SQLite.SQLiteDatabase> {
 interface VehicleRow {
   id: number;
   name: string;
-  plate: string | null;
-  units: string;
   mileage: number;
   mileage_date: string;
 }
@@ -91,18 +75,7 @@ interface ServiceRow {
   date: string;
   mileage: number | null;
   cost: number | null;
-  garage: string;
   notes: string;
-}
-
-interface FuelRow {
-  id: number;
-  vehicle_id: number;
-  date: string;
-  mileage: number;
-  litres: number;
-  cost: number | null;
-  full: number;
 }
 
 interface ReminderRow {
@@ -124,17 +97,14 @@ export const repo: Repo = {
 
   async load() {
     const db = await getDb();
-    const [vRows, sRows, fRows, rRows] = await Promise.all([
+    const [vRows, sRows, rRows] = await Promise.all([
       db.getAllAsync<VehicleRow>('SELECT * FROM vehicles ORDER BY name COLLATE NOCASE, id'),
       db.getAllAsync<ServiceRow>('SELECT * FROM services ORDER BY date, id'),
-      db.getAllAsync<FuelRow>('SELECT * FROM fuel ORDER BY date, mileage, id'),
       db.getAllAsync<ReminderRow>('SELECT * FROM reminders ORDER BY id'),
     ]);
     const vehicles: Vehicle[] = vRows.map((v) => ({
       id: v.id,
       name: v.name,
-      plate: v.plate,
-      units: isUnitSystem(v.units) ? v.units : 'km',
       mileage: v.mileage,
       mileageDate: v.mileage_date,
     }));
@@ -146,17 +116,7 @@ export const repo: Repo = {
       date: s.date,
       mileage: s.mileage,
       cost: s.cost,
-      garage: s.garage,
       notes: s.notes,
-    }));
-    const fuel: FuelEntry[] = fRows.map((f) => ({
-      id: f.id,
-      vehicleId: f.vehicle_id,
-      date: f.date,
-      mileage: f.mileage,
-      litres: f.litres,
-      cost: f.cost,
-      full: f.full === 1,
     }));
     const reminders: Reminder[] = rRows.map((r) => ({
       id: r.id,
@@ -171,33 +131,18 @@ export const repo: Repo = {
       notificationId: r.notification_id,
       notifiedFor: r.notified_for,
     }));
-    return { vehicles, services, fuel, reminders };
+    return { vehicles, services, reminders };
   },
 
   async addVehicle(v) {
     const db = await getDb();
-    const res = await db.runAsync(
-      'INSERT INTO vehicles (name, plate, units, mileage, mileage_date) VALUES (?, ?, ?, ?, ?)',
-      v.name,
-      v.plate,
-      v.units,
-      v.mileage,
-      v.mileageDate,
-    );
+    const res = await db.runAsync('INSERT INTO vehicles (name, mileage, mileage_date) VALUES (?, ?, ?)', v.name, v.mileage, v.mileageDate);
     return res.lastInsertRowId;
   },
 
   async updateVehicle(id, v) {
     const db = await getDb();
-    await db.runAsync(
-      'UPDATE vehicles SET name = ?, plate = ?, units = ?, mileage = ?, mileage_date = ? WHERE id = ?',
-      v.name,
-      v.plate,
-      v.units,
-      v.mileage,
-      v.mileageDate,
-      id,
-    );
+    await db.runAsync('UPDATE vehicles SET name = ?, mileage = ?, mileage_date = ? WHERE id = ?', v.name, v.mileage, v.mileageDate, id);
   },
 
   async setMileage(id, mileage, date) {
@@ -209,7 +154,6 @@ export const repo: Repo = {
     const db = await getDb();
     await db.withTransactionAsync(async () => {
       await db.runAsync('DELETE FROM services WHERE vehicle_id = ?', id);
-      await db.runAsync('DELETE FROM fuel WHERE vehicle_id = ?', id);
       await db.runAsync('DELETE FROM reminders WHERE vehicle_id = ?', id);
       await db.runAsync('DELETE FROM vehicles WHERE id = ?', id);
     });
@@ -218,14 +162,13 @@ export const repo: Repo = {
   async addService(s) {
     const db = await getDb();
     const res = await db.runAsync(
-      'INSERT INTO services (vehicle_id, type, label, date, mileage, cost, garage, notes) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+      'INSERT INTO services (vehicle_id, type, label, date, mileage, cost, notes) VALUES (?, ?, ?, ?, ?, ?, ?)',
       s.vehicleId,
       s.type,
       s.label,
       s.date,
       s.mileage,
       s.cost,
-      s.garage,
       s.notes,
     );
     return res.lastInsertRowId;
@@ -234,13 +177,12 @@ export const repo: Repo = {
   async updateService(id, s) {
     const db = await getDb();
     await db.runAsync(
-      'UPDATE services SET type = ?, label = ?, date = ?, mileage = ?, cost = ?, garage = ?, notes = ? WHERE id = ?',
+      'UPDATE services SET type = ?, label = ?, date = ?, mileage = ?, cost = ?, notes = ? WHERE id = ?',
       s.type,
       s.label,
       s.date,
       s.mileage,
       s.cost,
-      s.garage,
       s.notes,
       id,
     );
@@ -249,38 +191,6 @@ export const repo: Repo = {
   async deleteService(id) {
     const db = await getDb();
     await db.runAsync('DELETE FROM services WHERE id = ?', id);
-  },
-
-  async addFuel(f) {
-    const db = await getDb();
-    const res = await db.runAsync(
-      'INSERT INTO fuel (vehicle_id, date, mileage, litres, cost, full) VALUES (?, ?, ?, ?, ?, ?)',
-      f.vehicleId,
-      f.date,
-      f.mileage,
-      f.litres,
-      f.cost,
-      f.full ? 1 : 0,
-    );
-    return res.lastInsertRowId;
-  },
-
-  async updateFuel(id, f) {
-    const db = await getDb();
-    await db.runAsync(
-      'UPDATE fuel SET date = ?, mileage = ?, litres = ?, cost = ?, full = ? WHERE id = ?',
-      f.date,
-      f.mileage,
-      f.litres,
-      f.cost,
-      f.full ? 1 : 0,
-      id,
-    );
-  },
-
-  async deleteFuel(id) {
-    const db = await getDb();
-    await db.runAsync('DELETE FROM fuel WHERE id = ?', id);
   },
 
   async addReminder(r) {

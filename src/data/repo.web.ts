@@ -3,14 +3,13 @@
  * shown in a browser. The phone app uses SQLite (repo.ts).
  */
 import { addDays, dayFromDate } from '@/lib/dates';
-import type { FuelEntry, ServiceEntry, Vehicle } from '@/lib/logbook';
+import type { ServiceEntry, Vehicle } from '@/lib/logbook';
 import type { Reminder } from '@/lib/reminders';
 
 import type { Repo } from './types';
 
 let vehicles: Vehicle[] = [];
 let services: ServiceEntry[] = [];
-let fuel: FuelEntry[] = [];
 let reminders: Reminder[] = [];
 let nextId = 1;
 
@@ -22,14 +21,12 @@ function seed() {
     {
       id: car,
       name: fr ? 'Voiture familiale' : 'Family car',
-      plate: 'AB-123-CD',
-      units: 'km',
       mileage: 48200,
       mileageDate: addDays(today, -3),
     },
   ];
   services = [
-    { id: nextId++, vehicleId: car, type: 'oil', label: '', date: addDays(today, -300), mileage: 36400, cost: 89.9, garage: '', notes: '' },
+    { id: nextId++, vehicleId: car, type: 'oil', label: '', date: addDays(today, -300), mileage: 36400, cost: 89.9, notes: '' },
     {
       id: nextId++,
       vehicleId: car,
@@ -38,14 +35,8 @@ function seed() {
       date: addDays(today, -120),
       mileage: 44100,
       cost: 420,
-      garage: '',
       notes: '',
     },
-  ];
-  fuel = [
-    { id: nextId++, vehicleId: car, date: addDays(today, -40), mileage: 46500, litres: 42, cost: 75.6, full: true },
-    { id: nextId++, vehicleId: car, date: addDays(today, -20), mileage: 47300, litres: 46.4, cost: 82.1, full: true },
-    { id: nextId++, vehicleId: car, date: addDays(today, -3), mileage: 48200, litres: 55.8, cost: 99.3, full: true },
   ];
   reminders = [
     {
@@ -85,7 +76,7 @@ function replace<T extends { id: number }>(list: T[], id: number, patch: Partial
 export const repo: Repo = {
   persistent: false,
   async load() {
-    return { vehicles: [...vehicles], services: [...services], fuel: [...fuel], reminders: [...reminders] };
+    return { vehicles: [...vehicles], services: [...services], reminders: [...reminders] };
   },
   async addVehicle(input) {
     const id = nextId++;
@@ -101,7 +92,6 @@ export const repo: Repo = {
   async deleteVehicle(id) {
     vehicles = vehicles.filter((v) => v.id !== id);
     services = services.filter((s) => s.vehicleId !== id);
-    fuel = fuel.filter((f) => f.vehicleId !== id);
     reminders = reminders.filter((r) => r.vehicleId !== id);
   },
   async addService(input) {
@@ -114,17 +104,6 @@ export const repo: Repo = {
   },
   async deleteService(id) {
     services = services.filter((s) => s.id !== id);
-  },
-  async addFuel(input) {
-    const id = nextId++;
-    fuel.push({ id, ...input });
-    return id;
-  },
-  async updateFuel(id, input) {
-    fuel = replace(fuel, id, input);
-  },
-  async deleteFuel(id) {
-    fuel = fuel.filter((f) => f.id !== id);
   },
   async addReminder(input) {
     const id = nextId++;

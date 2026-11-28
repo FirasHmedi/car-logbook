@@ -15,7 +15,6 @@ import { formatDistance, nameOf, typeName } from '@/i18n/labels';
 import { dayFromDate } from '@/lib/dates';
 import { formatDay, numberToInput, parseDecimal } from '@/lib/format';
 import { SERVICE_TYPES, type ServiceType } from '@/lib/logbook';
-import { distanceUnit } from '@/lib/units';
 
 export default function ServiceScreen() {
   const p = usePalette();
@@ -31,13 +30,11 @@ export default function ServiceScreen() {
   const [date, setDate] = useState(existing?.date ?? today);
   const [mileage, setMileage] = useState(numberToInput(existing ? existing.mileage : (data?.mileage ?? null), locale, 0));
   const [cost, setCost] = useState(numberToInput(existing?.cost ?? null, locale));
-  const [garage, setGarage] = useState(existing?.garage ?? '');
   const [notes, setNotes] = useState(existing?.notes ?? '');
   const [errors, setErrors] = useState<{ label?: string; mileage?: string; cost?: string }>({});
   const [saving, setSaving] = useState(false);
 
   if (!data) return null;
-  const units = data.vehicle.units;
 
   async function save() {
     const next: typeof errors = {};
@@ -56,7 +53,6 @@ export default function ServiceScreen() {
       date,
       mileage: km === null ? null : Math.round(km),
       cost: price,
-      garage: garage.trim(),
       notes: notes.trim(),
     };
     try {
@@ -91,18 +87,11 @@ export default function ServiceScreen() {
       <Field label={t('date')}>
         <DateField value={date} max={today} onChange={setDate} />
       </Field>
-      <Field
-        label={t('entryMileage', { unit: distanceUnit(units) })}
-        error={errors.mileage}
-        hint={t('currentMileageHint', { value: formatDistance(data.mileage, units) })}
-      >
+      <Field label={t('entryMileage')} error={errors.mileage} hint={t('currentMileageHint', { value: formatDistance(data.mileage) })}>
         <Input testID="service-mileage" value={mileage} onChangeText={setMileage} keyboardType="number-pad" maxLength={9} />
       </Field>
       <Field label={t('cost', { currency })} error={errors.cost}>
         <Input testID="service-cost" value={cost} onChangeText={setCost} placeholder={t('costPlaceholder')} keyboardType="decimal-pad" />
-      </Field>
-      <Field label={t('garage')}>
-        <Input testID="service-garage" value={garage} onChangeText={setGarage} placeholder={t('garagePlaceholder')} maxLength={60} />
       </Field>
       <Field label={t('notes')}>
         <Input

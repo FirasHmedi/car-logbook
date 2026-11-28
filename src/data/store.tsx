@@ -1,11 +1,10 @@
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 
 import type { IsoDay } from '@/lib/dates';
-import { updateWidgets } from '@/widget/update';
 
 import { cancelNotification, syncNotifications } from './notifications';
 import { repo } from './repo';
-import { EMPTY_SNAPSHOT, type FuelInput, type ReminderInput, type ServiceInput, type Snapshot, type VehicleInput } from './types';
+import { EMPTY_SNAPSHOT, type ReminderInput, type ServiceInput, type Snapshot, type VehicleInput } from './types';
 
 interface Store extends Snapshot {
   ready: boolean;
@@ -17,9 +16,6 @@ interface Store extends Snapshot {
   addService(input: ServiceInput): Promise<void>;
   updateService(id: number, input: ServiceInput): Promise<void>;
   deleteService(id: number): Promise<void>;
-  addFuel(input: FuelInput): Promise<void>;
-  updateFuel(id: number, input: FuelInput): Promise<void>;
-  deleteFuel(id: number): Promise<void>;
   addReminder(input: ReminderInput): Promise<void>;
   updateReminder(id: number, input: ReminderInput): Promise<void>;
   deleteReminder(id: number): Promise<void>;
@@ -27,7 +23,7 @@ interface Store extends Snapshot {
 
 const StoreContext = createContext<Store | null>(null);
 
-/** Loads the data, keeps notifications in line with the due dates, and redraws the widget. */
+/** Loads the data and keeps notifications in line with the due dates. */
 async function loadAndSync(): Promise<Snapshot> {
   let snapshot = await repo.load();
   try {
@@ -35,7 +31,6 @@ async function loadAndSync(): Promise<Snapshot> {
   } catch {
     // notifications are a bonus: never block the app
   }
-  updateWidgets(snapshot);
   return snapshot;
 }
 
@@ -87,11 +82,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       }),
       updateService: run(repo.updateService),
       deleteService: run(repo.deleteService),
-      addFuel: run(async (input: FuelInput) => {
-        await repo.addFuel(input);
-      }),
-      updateFuel: run(repo.updateFuel),
-      deleteFuel: run(repo.deleteFuel),
       addReminder: run(async (input: ReminderInput) => {
         await repo.addReminder(input);
       }),

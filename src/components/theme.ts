@@ -65,5 +65,3 @@ export const SERVICE_ICONS = {
   battery: 'battery-charging-full',
   other: 'build',
 } as const;
-
-export const FUEL_ICON = 'local-gas-station' as const;

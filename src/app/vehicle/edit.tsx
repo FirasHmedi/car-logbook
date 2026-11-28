@@ -2,7 +2,6 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { Chips } from '@/components/Chips';
 import { confirmDelete } from '@/components/confirm';
 import { FormScreen } from '@/components/FormScreen';
 import { Button, Field, Input } from '@/components/ui';
@@ -10,7 +9,6 @@ import { useStore } from '@/data/store';
 import { locale, t } from '@/i18n';
 import { dayFromDate } from '@/lib/dates';
 import { numberToInput, parseDecimal } from '@/lib/format';
-import { distanceUnit, UNIT_SYSTEMS, type UnitSystem } from '@/lib/units';
 
 export default function VehicleEditScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>();
@@ -18,10 +16,6 @@ export default function VehicleEditScreen() {
   const existing = id ? store.vehicles.find((v) => v.id === Number(id)) : undefined;
 
   const [name, setName] = useState(existing?.name ?? '');
-  const [plate, setPlate] = useState(existing?.plate ?? '');
-  const [units, setUnits] = useState<UnitSystem>(
-    existing?.units ?? (locale.endsWith('-US') ? 'mi_us' : locale.endsWith('-GB') ? 'mi_uk' : 'km'),
-  );
   const [mileage, setMileage] = useState(numberToInput(existing?.mileage ?? null, locale, 0));
   const [errors, setErrors] = useState<{ name?: string; mileage?: string }>({});
   const [saving, setSaving] = useState(false);
@@ -39,8 +33,6 @@ export default function VehicleEditScreen() {
     const changedMileage = !existing || existing.mileage !== km;
     const input = {
       name: name.trim(),
-      plate: plate.trim() || null,
-      units,
       mileage: Math.round(km),
       mileageDate: changedMileage ? today : existing.mileageDate,
     };
@@ -78,20 +70,7 @@ export default function VehicleEditScreen() {
           autoFocus={!existing}
         />
       </Field>
-      <Field label={t('plate')}>
-        <Input
-          testID="vehicle-plate"
-          value={plate}
-          onChangeText={setPlate}
-          placeholder={t('platePlaceholder')}
-          maxLength={16}
-          autoCapitalize="characters"
-        />
-      </Field>
-      <Field label={t('units')}>
-        <Chips testPrefix="units" options={UNIT_SYSTEMS} value={units} onChange={setUnits} label={(u) => t(`units_${u}`)} />
-      </Field>
-      <Field label={t('currentMileage', { unit: distanceUnit(units) })} error={errors.mileage}>
+      <Field label={t('currentMileage')} error={errors.mileage}>
         <Input testID="vehicle-mileage" value={mileage} onChangeText={setMileage} placeholder="0" keyboardType="number-pad" maxLength={9} />
       </Field>
       <View style={s.actions}>

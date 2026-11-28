@@ -17,7 +17,6 @@ import { nameOf, typeName } from '@/i18n/labels';
 import { dayFromDate } from '@/lib/dates';
 import { numberToInput, parseDecimal } from '@/lib/format';
 import { SERVICE_TYPES, type ServiceType } from '@/lib/logbook';
-import { distanceUnit } from '@/lib/units';
 
 export default function ReminderScreen() {
   const p = usePalette();
@@ -49,7 +48,6 @@ export default function ReminderScreen() {
   const [saving, setSaving] = useState(false);
 
   if (!data) return null;
-  const unit = distanceUnit(data.vehicle.units);
 
   function changeType(next: ServiceType) {
     setType(next);
@@ -142,7 +140,7 @@ export default function ReminderScreen() {
           maxLength={3}
         />
       </Field>
-      <Field label={t('everyDistance', { unit })} error={errors.distance}>
+      <Field label={t('everyDistance')} error={errors.distance}>
         <Input
           testID="reminder-distance"
           value={distance}
@@ -156,7 +154,7 @@ export default function ReminderScreen() {
       <Field label={t('lastDone')}>
         <DateField value={lastDate} max={today} onChange={setLastDate} />
       </Field>
-      <Field label={t('lastMileage', { unit })} error={errors.lastMileage} hint={t('lastDoneHint')}>
+      <Field label={t('lastMileage')} error={errors.lastMileage} hint={t('lastDoneHint')}>
         <Input testID="reminder-last-mileage" value={lastMileage} onChangeText={setLastMileage} keyboardType="number-pad" maxLength={9} />
       </Field>
       {notificationsAvailable ? (

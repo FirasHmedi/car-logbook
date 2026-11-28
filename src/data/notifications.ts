@@ -59,8 +59,8 @@ export async function syncNotifications(snapshot: Snapshot, repo: Repo): Promise
   const items = snapshot.reminders.flatMap((reminder) => {
     const vehicle = snapshot.vehicles.find((v) => v.id === reminder.vehicleId);
     if (!vehicle) return [];
-    const mileage = currentMileage(vehicle, snapshot.services, snapshot.fuel).mileage;
-    return [{ reminder, vehicle, due: computeDue(reminder, snapshot.services, mileage, today, vehicle.units) }];
+    const mileage = currentMileage(vehicle, snapshot.services).mileage;
+    return [{ reminder, vehicle, due: computeDue(reminder, snapshot.services, mileage, today) }];
   });
   const changes = notificationChanges(items, today);
   if (changes.length === 0) return false;

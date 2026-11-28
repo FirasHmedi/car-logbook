@@ -11,7 +11,6 @@ import { locale, t } from '@/i18n';
 import { formatDistance } from '@/i18n/labels';
 import { dayFromDate } from '@/lib/dates';
 import { formatDay, parseDecimal } from '@/lib/format';
-import { distanceUnit } from '@/lib/units';
 
 export default function MileageScreen() {
   const p = usePalette();
@@ -23,15 +22,14 @@ export default function MileageScreen() {
   const [saving, setSaving] = useState(false);
 
   if (!data) return null;
-  const units = data.vehicle.units;
   // The highest mileage of a logged entry: the dashboard cannot show less.
-  const entriesMax = Math.max(0, ...data.services.map((s) => s.mileage ?? 0), ...data.fuel.map((f) => f.mileage));
+  const entriesMax = Math.max(0, ...data.services.map((s) => s.mileage ?? 0));
 
   async function save() {
     const km = parseDecimal(value);
     if (value.trim() === '') return setError(t('errorMileage'));
     if (Number.isNaN(km) || km < 0) return setError(t('errorNumber'));
-    if (km < entriesMax) return setError(t('errorMileageLower', { value: formatDistance(entriesMax, units) }));
+    if (km < entriesMax) return setError(t('errorMileageLower', { value: formatDistance(entriesMax) }));
     setSaving(true);
     try {
       await store.setMileage(data!.vehicle.id, Math.round(km), dayFromDate(new Date()));
@@ -45,9 +43,9 @@ export default function MileageScreen() {
     <FormScreen>
       <Text style={[s.vehicle, { color: p.muted }]}>{data.vehicle.name}</Text>
       <Field
-        label={t('mileageToday', { unit: distanceUnit(units) })}
+        label={t('mileageToday')}
         error={error}
-        hint={t('lastKnown', { value: formatDistance(data.mileage, units), date: formatDay(data.mileageDate, locale) })}
+        hint={t('lastKnown', { value: formatDistance(data.mileage), date: formatDay(data.mileageDate, locale) })}
       >
         <Input
           testID="mileage-value"

@@ -59,27 +59,7 @@
           "color": "#1F6F50"
         }
       ],
-      "expo-font",
-      [
-        "react-native-android-widget",
-        {
-          "widgets": [
-            {
-              "name": "NextService",
-              "label": "@string/widget_nextservice_label",
-              "description": "@string/widget_nextservice_desc",
-              "previewImage": "./assets/widget-preview.png",
-              "minWidth": "250dp",
-              "minHeight": "110dp",
-              "targetCellWidth": 4,
-              "targetCellHeight": 2,
-              "resizeMode": "horizontal|vertical",
-              "updatePeriodMillis": 21600000
-            }
-          ]
-        }
-      ],
-      "./plugins/with-widget-strings"
+      "expo-font"
     ],
     "experiments": {
       "typedRoutes": true

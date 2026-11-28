@@ -28,7 +28,6 @@ function service(over: Partial<ServiceEntry> = {}): ServiceEntry {
     date: '2026-01-10',
     mileage: 40000,
     cost: null,
-    garage: '',
     notes: '',
     ...over,
   };
@@ -36,36 +35,41 @@ function service(over: Partial<ServiceEntry> = {}): ServiceEntry {
 
 describe('computeDue: by date or by mileage, whichever comes first', () => {
   it('is ok when both are far away', () => {
-    const due = computeDue(reminder(), [], 45000, '2026-06-01', 'km');
+    const due = computeDue(reminder(), [], 45000, '2026-06-01');
     expect(due).toMatchObject({ dueDate: '2027-01-10', dueMileage: 55000, distanceLeft: 10000, status: 'ok' });
     expect(due.daysLeft).toBe(223);
   });
 
   it('is overdue by mileage before the date', () => {
-    const due = computeDue(reminder(), [], 55200, '2026-09-01', 'km');
+    const due = computeDue(reminder(), [], 55200, '2026-09-01');
     expect(due.status).toBe('overdue');
     expect(due.distanceLeft).toBe(-200);
     expect(due.first).toBe('distance');
   });
 
   it('is overdue by date even with few km driven', () => {
-    const due = computeDue(reminder(), [], 41000, '2027-01-11', 'km');
+    const due = computeDue(reminder(), [], 41000, '2027-01-11');
     expect(due.status).toBe('overdue');
     expect(due.daysLeft).toBe(-1);
     expect(due.first).toBe('date');
   });
 
-  it('is due soon within 30 days or 1 000 km (600 miles)', () => {
-    expect(computeDue(reminder(), [], 45000, '2026-12-11', 'km').status).toBe('soon');
-    expect(computeDue(reminder(), [], 54000, '2026-06-01', 'km').status).toBe('soon');
-    expect(computeDue(reminder(), [], 53999, '2026-06-01', 'km').status).toBe('ok');
-    expect(computeDue(reminder({ everyDistance: 9000 }), [], 48500, '2026-06-01', 'mi_uk').status).toBe('soon');
+  it('is due soon within 30 days or 1 000 km', () => {
+    expect(computeDue(reminder(), [], 45000, '2026-12-11').status).toBe('soon');
+    expect(computeDue(reminder(), [], 54000, '2026-06-01').status).toBe('soon');
+    expect(computeDue(reminder(), [], 53999, '2026-06-01').status).toBe('ok');
+  });
+
+  it('counts the due day and the exact due mileage as due soon, not overdue', () => {
+    expect(computeDue(reminder(), [], 45000, '2027-01-10').status).toBe('soon');
+    expect(computeDue(reminder(), [], 55000, '2026-06-01')).toMatchObject({ distanceLeft: 0, status: 'soon' });
+    expect(computeDue(reminder(), [], 55001, '2026-06-01').status).toBe('overdue');
   });
 
   it('works with only a date or only a mileage', () => {
-    const byDate = computeDue(reminder({ everyDistance: null, everyMonths: 24, type: 'inspection' }), [], 0, '2026-06-01', 'km');
+    const byDate = computeDue(reminder({ everyDistance: null, everyMonths: 24, type: 'inspection' }), [], 0, '2026-06-01');
     expect(byDate).toMatchObject({ dueDate: '2028-01-10', dueMileage: null, distanceLeft: null, first: null });
-    const byKm = computeDue(reminder({ everyMonths: null, type: 'tyres', everyDistance: 40000 }), [], 70000, '2026-06-01', 'km');
+    const byKm = computeDue(reminder({ everyMonths: null, type: 'tyres', everyDistance: 40000 }), [], 70000, '2026-06-01');
     expect(byKm).toMatchObject({ dueDate: null, dueMileage: 80000, status: 'ok' });
   });
 
@@ -77,7 +81,7 @@ describe('computeDue: by date or by mileage, whichever comes first', () => {
       service({ date: '2026-10-01', mileage: 54000, vehicleId: 2 }),
     ];
     expect(reminderBase(reminder(), services)).toEqual({ date: '2026-08-01', mileage: 52000 });
-    const due = computeDue(reminder(), services, 53000, '2026-09-15', 'km');
+    const due = computeDue(reminder(), services, 53000, '2026-09-15');
     expect(due).toMatchObject({ dueDate: '2027-08-01', dueMileage: 67000, status: 'ok' });
   });
 
@@ -100,7 +104,6 @@ describe('computeDue: by date or by mileage, whichever comes first', () => {
       [],
       45000,
       '2026-07-15',
-      'km',
     );
     expect(list.map((x) => x.reminder.id)).toEqual([2, 1, 3]);
     expect(list[0].due.status).toBe('overdue');

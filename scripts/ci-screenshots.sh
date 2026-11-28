@@ -116,28 +116,12 @@ check_crash() {
   fi
 }
 
-add_fill() { # days_ago mileage litres cost [shot-name]
-  tap "add-fuel"
-  sleep 3
-  date_back 0 "$1"
-  fill fuel-mileage "$2"
-  fill fuel-litres "$3"
-  fill fuel-cost "$4"
-  if [ -n "${5:-}" ]; then
-    sleep 1
-    shot "$5-keyboard"
-    hide_keyboard
-    shot "$5"
-  fi
-  save
-}
-
 run() { # lang
-  local lang=$1 name garage add_label sep
+  local lang=$1 name notes add_label sep
   if [ "$lang" = fr ]; then
-    name="Citadine"; garage="Garage%sdu%scentre"; add_label="Ajouter un véhicule"; sep=","
+    name="Citadine"; notes="Huile%set%sfiltre"; add_label="Ajouter un véhicule"; sep=","
   else
-    name="Family%scar"; garage="Town%sgarage"; add_label="Add a vehicle"; sep="."
+    name="Family%scar"; notes="Oil%sand%sfilter"; add_label="Add a vehicle"; sep="."
   fi
 
   adb shell pm clear "$PKG" >/dev/null
@@ -151,7 +135,6 @@ run() { # lang
   tap "add-vehicle"
   sleep 3
   adb shell input text "$name"
-  fill vehicle-plate "AB-123-CD"
   fill vehicle-mileage 46000
   hide_keyboard
   shot "$lang-02-new-vehicle"
@@ -166,7 +149,7 @@ run() { # lang
   date_back 11 0
   fill service-mileage 34100
   fill service-cost "89${sep}90"
-  fill service-garage "$garage"
+  fill service-notes "$notes"
   hide_keyboard
   shot "$lang-04-new-service"
   save
@@ -180,17 +163,11 @@ run() { # lang
   fill service-cost "420"
   save
 
-  # Three full fill-ups: consumption between them.
-  add_fill 40 46500 42 "75${sep}60"
-  add_fill 20 47300 "46${sep}4" "83${sep}50"
-  add_fill 3 48200 "55${sep}8" "99${sep}30" "$lang-05-new-fuel"
-
   # Mileage typed today.
-  scroll_top
   tap "update-mileage"
   sleep 3
   adb shell input text 48350
-  shot "$lang-06-mileage"
+  shot "$lang-05-mileage"
   save
 
   # Oil change every 12 months or 15,000 km, with a notification (the permission is asked now).
@@ -199,13 +176,13 @@ run() { # lang
   fill reminder-months 12
   fill reminder-distance 15000
   hide_keyboard
-  shot "$lang-07-new-reminder"
+  shot "$lang-06-new-reminder"
   tap_scroll "reminder-notify"
   sleep 3
-  shot "$lang-08-notification-permission"
+  shot "$lang-07-notification-permission"
   tap "permission_allow_button|Allow|Autoriser" || echo "No permission prompt"
   sleep 2
-  shot "$lang-09-new-reminder-notify"
+  shot "$lang-08-new-reminder-notify"
   save
   # Before any force-stop (which cancels the app's alarms): the notification must be scheduled.
   echo "Alarms of the app after saving a reminder with a notification: $(adb shell dumpsys alarm | grep -c "$PKG" || true)"
@@ -220,69 +197,31 @@ run() { # lang
   save
 
   scroll_top
-  shot "$lang-10-vehicle"
+  shot "$lang-09-vehicle"
   adb shell input swipe 540 1800 540 700 600
   sleep 2
-  shot "$lang-11-vehicle-due"
-  adb shell input swipe 540 1800 540 700 600
-  sleep 2
-  shot "$lang-12-vehicle-costs"
-  adb shell input swipe 540 1800 540 500 600
-  sleep 2
-  shot "$lang-13-vehicle-history"
+  shot "$lang-10-vehicle-history"
 
   launch
   find_xy "vehicle-1" >/dev/null
-  shot "$lang-14-vehicles"
-  tap "settings|Settings|Réglages"
+  shot "$lang-11-vehicles"
+  tap "about|About|À propos"
   sleep 2
-  shot "$lang-15-settings"
+  shot "$lang-12-about"
 
   adb shell cmd uimode night yes
   launch
   tap "vehicle-1"
   sleep 3
-  shot "$lang-16-vehicle-dark"
-  adb shell input swipe 540 1800 540 700 600
-  sleep 2
-  shot "$lang-17-vehicle-dark-due"
+  shot "$lang-13-vehicle-dark"
   adb shell cmd uimode night no
 
-  check_crash
-}
-
-# Home-screen widget: the provider must be registered; the deep link of a widget row must open the vehicle.
-check_widget() { # lang
-  local lang=$1
-  # Listed as ComponentInfo{com.pomwik.carlogbook/com.pomwik.carlogbook.widget.NextService}
-  if ! adb shell dumpsys appwidget | grep -E "$PKG/($PKG)?\.widget\.NextService"; then
-    adb shell dumpsys appwidget | head -40
-    echo "Widget provider not registered"
-    exit 1
-  fi
-
+  # A deep link opens the vehicle on top of the list.
   adb shell am force-stop "$PKG"
   adb shell am start -W -a android.intent.action.VIEW -d "carlogbook://vehicle/1" "$PKG" >/dev/null
   sleep 6
   find_xy "update-mileage" >/dev/null
-  shot "$lang-18-deep-link-vehicle"
 
-  # Optional: ask the launcher to pin the widget, accept its prompt, then show the home screen.
-  launch
-  tap "settings|Settings|Réglages"
-  sleep 2
-  tap "add-widget"
-  sleep 3
-  shot "$lang-19-pin-prompt"
-  if tap "add_button|Add to home screen|Add automatically|Ajouter à l’écran d’accueil|Ajouter à l'écran d'accueil|Ajouter automatiquement" 2>/dev/null; then
-    sleep 3
-    adb shell input keyevent 3
-    sleep 4
-    shot "$lang-20-widget-home"
-  else
-    echo "Launcher pin prompt not found: widget not placed on the home screen"
-  fi
-  adb shell dumpsys appwidget | grep -A3 "$PKG" || true
   check_crash
 }
 
@@ -304,9 +243,7 @@ adb shell wm density
 adb install -r apk/*.apk
 
 run en
-check_widget en
 set_locale fr-FR
 run fr
-check_widget fr
 
 ls -l "$OUT"

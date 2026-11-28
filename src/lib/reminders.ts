@@ -1,6 +1,5 @@
 import { addMonthsToDay, daysBetween, type IsoDay } from './dates';
 import type { ServiceEntry, ServiceType } from './logbook';
-import { soonDistance, type UnitSystem } from './units';
 
 export interface Reminder {
   id: number;
@@ -10,7 +9,7 @@ export interface Reminder {
   label: string;
   /** Every N months (null: not by date). */
   everyMonths: number | null;
-  /** Every N km or miles, in the vehicle's unit (null: not by mileage). */
+  /** Every N km (null: not by mileage). */
   everyDistance: number | null;
   /** Last time it was done, as typed when the reminder was created. */
   lastDate: IsoDay;
@@ -42,6 +41,7 @@ export interface Due {
 }
 
 export const SOON_DAYS = 30;
+export const SOON_KM = 1000;
 
 function sameKind(r: Pick<Reminder, 'type' | 'label'>, s: Pick<ServiceEntry, 'type' | 'label'>): boolean {
   if (r.type !== s.type) return false;
@@ -65,29 +65,22 @@ export function reminderBase(reminder: Reminder, services: readonly ServiceEntry
 
 /**
  * When a reminder is due: by date and/or by mileage, whichever comes first.
- * "Soon" means within 30 days or within 1 000 km (600 miles).
+ * "Soon" means within 30 days or within 1 000 km.
  */
-export function computeDue(
-  reminder: Reminder,
-  services: readonly ServiceEntry[],
-  mileageNow: number,
-  today: IsoDay,
-  units: UnitSystem,
-): Due {
+export function computeDue(reminder: Reminder, services: readonly ServiceEntry[], mileageNow: number, today: IsoDay): Due {
   const base = reminderBase(reminder, services);
   const dueDate = reminder.everyMonths && reminder.everyMonths > 0 ? addMonthsToDay(base.date, reminder.everyMonths) : null;
   const dueMileage =
     reminder.everyDistance && reminder.everyDistance > 0 && base.mileage !== null ? base.mileage + reminder.everyDistance : null;
   const daysLeft = dueDate ? daysBetween(today, dueDate) : null;
   const distanceLeft = dueMileage !== null ? dueMileage - mileageNow : null;
-  const soonKm = soonDistance(units);
 
   let status: DueStatus = 'ok';
   if ((daysLeft !== null && daysLeft < 0) || (distanceLeft !== null && distanceLeft < 0)) status = 'overdue';
-  else if ((daysLeft !== null && daysLeft <= SOON_DAYS) || (distanceLeft !== null && distanceLeft <= soonKm)) status = 'soon';
+  else if ((daysLeft !== null && daysLeft <= SOON_DAYS) || (distanceLeft !== null && distanceLeft <= SOON_KM)) status = 'soon';
 
   const byDate = daysLeft !== null ? daysLeft / SOON_DAYS : Number.POSITIVE_INFINITY;
-  const byDistance = distanceLeft !== null ? distanceLeft / soonKm : Number.POSITIVE_INFINITY;
+  const byDistance = distanceLeft !== null ? distanceLeft / SOON_KM : Number.POSITIVE_INFINITY;
   const urgency = Math.min(byDate, byDistance);
   const first = daysLeft !== null && distanceLeft !== null ? (byDate <= byDistance ? 'date' : 'distance') : null;
 
@@ -111,10 +104,9 @@ export function dueList(
   services: readonly ServiceEntry[],
   mileageNow: number,
   today: IsoDay,
-  units: UnitSystem,
 ): { reminder: Reminder; due: Due }[] {
   return reminders
-    .map((reminder) => ({ reminder, due: computeDue(reminder, services, mileageNow, today, units) }))
+    .map((reminder) => ({ reminder, due: computeDue(reminder, services, mileageNow, today) }))
     .sort((a, b) => a.due.urgency - b.due.urgency || a.reminder.id - b.reminder.id);
 }
 

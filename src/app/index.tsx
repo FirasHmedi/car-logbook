@@ -16,16 +16,14 @@ import { dueList } from '@/lib/reminders';
 export default function VehiclesScreen() {
   const p = usePalette();
   const insets = useSafeAreaInsets();
-  const { vehicles, services, fuel, reminders, ready, persistent } = useStore();
+  const { vehicles, services, reminders, ready, persistent } = useStore();
   const today = dayFromDate(new Date());
 
   return (
     <View style={[s.screen, { backgroundColor: p.bg }]}>
       <Stack.Screen
         options={{
-          headerRight: () => (
-            <IconButton testID="settings" icon="settings" label={t('settings')} onPress={() => router.push('/settings')} />
-          ),
+          headerRight: () => <IconButton testID="about" icon="info-outline" label={t('about')} onPress={() => router.push('/settings')} />,
         }}
       />
       {!persistent ? <Text style={[s.banner, { backgroundColor: p.warnBg, color: p.text }]}>{t('webPreview')}</Text> : null}
@@ -43,13 +41,12 @@ export default function VehiclesScreen() {
           ) : undefined
         }
         renderItem={({ item }) => {
-          const mileage = currentMileage(item, services, fuel).mileage;
+          const mileage = currentMileage(item, services).mileage;
           const next = dueList(
             reminders.filter((r) => r.vehicleId === item.id),
             services,
             mileage,
             today,
-            item.units,
           )[0];
           return (
             <Pressable
@@ -66,13 +63,12 @@ export default function VehiclesScreen() {
                   {item.name}
                 </Text>
                 <Text style={[s.meta, { color: p.muted }]} numberOfLines={1}>
-                  {formatDistance(mileage, item.units)}
-                  {item.plate ? ` · ${item.plate}` : ''}
+                  {formatDistance(mileage)}
                 </Text>
                 {next ? (
                   <View style={s.nextRow}>
                     <Text style={[s.next, { color: p.text }]} numberOfLines={2}>
-                      {nameOf(next.reminder)} · {remainingText(next.due, item.units)}
+                      {nameOf(next.reminder)} · {remainingText(next.due)}
                     </Text>
                     <StatusBadge status={next.due.status} />
                   </View>
