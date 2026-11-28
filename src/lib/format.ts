@@ -33,6 +33,11 @@ export function formatNumber(value: number, locale: string, decimals?: number): 
   return new Intl.NumberFormat(locale, { minimumFractionDigits: 0, maximumFractionDigits: d }).format(value);
 }
 
+/** Always `decimals` decimals: "6.0", "6,2". */
+export function formatFixed(value: number, locale: string, decimals: number): string {
+  return new Intl.NumberFormat(locale, { minimumFractionDigits: decimals, maximumFractionDigits: decimals }).format(value);
+}
+
 export function formatMoney(value: number, locale: string, currency: string, decimals?: number): string {
   try {
     const digits = decimals === undefined ? {} : { minimumFractionDigits: decimals, maximumFractionDigits: decimals };

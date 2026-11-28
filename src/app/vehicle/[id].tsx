@@ -10,7 +10,7 @@ import { useVehicle } from '@/data/useVehicle';
 import { currency, locale, t } from '@/i18n';
 import { formatDistance, nameOf, remainingFull, targetText } from '@/i18n/labels';
 import { daysBetween } from '@/lib/dates';
-import { formatDay, formatMoney, formatNumber } from '@/lib/format';
+import { formatDay, formatFixed, formatMoney, formatNumber } from '@/lib/format';
 import { fuelSegments, fuelSummary, pricePerLitre } from '@/lib/fuel';
 import { history, mileageIsStale, yearlyCosts } from '@/lib/logbook';
 import { consumptionUnit } from '@/lib/units';
@@ -36,7 +36,7 @@ export default function VehicleScreen() {
   const units = vehicle.units;
   const vid = String(vehicle.id);
   const money = (v: number) => formatMoney(v, locale, currency);
-  const cons = (v: number) => `${formatNumber(v, locale, 1)} ${consumptionUnit(units)}`;
+  const cons = (v: number) => `${formatFixed(v, locale, 1)}\u00a0${consumptionUnit(units)}`;
   const stale = mileageIsStale(mileageDate, today);
 
   return (
@@ -150,7 +150,14 @@ export default function VehicleScreen() {
               <View key={y.year} style={[s.statRow, i > 0 ? [s.rule, { borderTopColor: p.border }] : null]}>
                 <View style={s.flex}>
                   <Text style={[s.itemTitle, { color: p.text }]}>{y.year}</Text>
-                  <Text style={[s.small, { color: p.muted }]}>{t('costDetail', { services: money(y.services), fuel: money(y.fuel) })}</Text>
+                  <Text style={[s.small, { color: p.muted }]}>
+                    {[
+                      y.services > 0 ? t('costServices', { amount: money(y.services) }) : null,
+                      y.fuel > 0 ? t('costFuel', { amount: money(y.fuel) }) : null,
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </Text>
                 </View>
                 <Text style={[s.statValue, { color: p.text }]}>{money(y.total)}</Text>
               </View>
@@ -192,7 +199,7 @@ export default function VehicleScreen() {
             const c = stats.bySegment.get(f.id);
             const ppl = pricePerLitre(f);
             const line = [
-              `${formatNumber(f.litres, locale, 2)} L`,
+              `${formatNumber(f.litres, locale, 2)}\u00a0L`,
               ppl !== null ? t('perLitre', { price: formatMoney(ppl, locale, currency, 3) }) : null,
               c !== undefined ? cons(c) : null,
               f.full ? null : t('partialFill'),

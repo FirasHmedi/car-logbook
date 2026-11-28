@@ -54,7 +54,7 @@ export function consumptionIn(units: UnitSystem, litres: number, distance: numbe
 
 /** Label of the consumption unit. */
 export function consumptionUnit(units: UnitSystem): string {
-  if (units === 'km') return 'L/100 km';
+  if (units === 'km') return 'L/100\u00a0km';
   return units === 'mi_uk' ? 'mpg (UK)' : 'mpg (US)';
 }
 

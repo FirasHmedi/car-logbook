@@ -16,7 +16,7 @@ export function nameOf(item: { type: ServiceType; label: string }): string {
 
 /** "45,000 km" / "45 000 km" */
 export function formatDistance(value: number, units: UnitSystem): string {
-  return `${formatNumber(Math.round(value), locale, 0)} ${distanceUnit(units)}`;
+  return `${formatNumber(Math.round(value), locale, 0)}\u00a0${distanceUnit(units)}`;
 }
 
 function daysText(days: number): string {

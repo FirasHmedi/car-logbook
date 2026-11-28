@@ -207,6 +207,8 @@ run() { # lang
   sleep 2
   shot "$lang-09-new-reminder-notify"
   save
+  # Before any force-stop (which cancels the app's alarms): the notification must be scheduled.
+  echo "Alarms of the app after saving a reminder with a notification: $(adb shell dumpsys alarm | grep -c "$PKG" || true)"
 
   # Brakes every 20,000 km, last done at 28,000 km: overdue.
   scroll_top
@@ -246,8 +248,6 @@ run() { # lang
   shot "$lang-17-vehicle-dark-due"
   adb shell cmd uimode night no
 
-  echo "Scheduled notifications:"
-  adb shell dumpsys alarm | grep -c "$PKG" || true
   check_crash
 }
 
