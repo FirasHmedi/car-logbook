@@ -6,7 +6,7 @@
 
 Car Logbook does not collect, send or share any data.
 
-- Vehicles, services, fill-ups and reminders are stored only on your phone, in the app's private storage.
+- Vehicles, maintenance entries and reminders are stored only on your phone, in the app's private storage.
   Uninstalling the app deletes them.
 - The app has no account, no ads, no analytics, no crash reporting and no network access
   (the Android `INTERNET` permission is removed).
@@ -19,7 +19,7 @@ Contact: open an issue on the project's GitHub repository.
 
 Le Carnet d’entretien ne collecte, n’envoie et ne partage aucune donnée.
 
-- Les véhicules, entretiens, pleins et rappels sont stockés uniquement sur votre téléphone, dans l’espace
+- Les véhicules, entretiens et rappels sont stockés uniquement sur votre téléphone, dans l’espace
   privé de l’app. Désinstaller l’app les supprime.
 - L’app n’a ni compte, ni publicité, ni statistiques, ni rapport de plantage, ni accès réseau
   (la permission Android `INTERNET` est retirée).
