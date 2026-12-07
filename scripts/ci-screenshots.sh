@@ -109,7 +109,7 @@ launch() {
 }
 
 check_crash() {
-  if adb logcat -d | grep -q "FATAL EXCEPTION"; then
+  if adb logcat -d | grep -A1 "FATAL EXCEPTION" | grep -q "Process: com.pomwik.carlogbook,"; then
     adb logcat -d | grep -A30 "FATAL EXCEPTION"
     echo "App crashed"
     exit 1
